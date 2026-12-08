@@ -1,0 +1,35 @@
+name: Render animation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+          blender --version
+      - name: Render Steve vs Alex
+        env:
+          ANIMATION_OUTPUT: ${{ github.workspace }}/steve_vs_alex.mp4
+        run: |
+          mkdir -p output
+          ANIMATION_OUTPUT="$ANIMATION_OUTPUT" blender -b -t 4 --python animation/steve_vs_alex.py
+          test -s steve_vs_alex.mp4
+          mv steve_vs_alex.mp4 output/steve_vs_alex.mp4
+          if [ -f steve_vs_alex.blend ]; then mv steve_vs_alex.blend output/steve_vs_alex.blend; fi
+      - name: Upload rendered files
+        uses: actions/upload-artifact@v4
+        with:
+          name: steve-vs-alex-mp4
+          path: output/
+          if-no-files-found: error
+          retention-days: 14
