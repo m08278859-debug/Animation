@@ -10,8 +10,8 @@ An original block-style Blender animation rendered by GitHub Actions. The short 
 
 ## Technical details
 - Duration: 35 seconds
-- Output: 960x540? no — 640x360 render, encoded at 24 fps
-- Blender scene: 12 fps, 420 frames
-- MP4: H.264 video + AAC soundtrack
+- Render resolution: 640x360
+- Scene: 12 fps, 420 frames
+- Encoded MP4: H.264 at 24 fps with AAC soundtrack
 
 The characters are original block-style fan designs using familiar Steve/Alex-inspired color palettes. No official Minecraft assets are bundled.
