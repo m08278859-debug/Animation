@@ -5,8 +5,11 @@ bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=Fal
 s=bpy.context.scene
 s.render.engine="BLENDER_EEVEE"
 s.render.threads_mode="FIXED"; s.render.threads=4
-s.render.resolution_x=1280; s.render.resolution_y=720; s.render.resolution_percentage=100
-s.render.fps=24; s.frame_start=1; s.frame_end=144
+s.render.resolution_x=960; s.render.resolution_y=540; s.render.resolution_percentage=100
+# Keep software-only CI rendering bounded and predictable.
+if hasattr(s, "eevee") and hasattr(s.eevee, "taa_render_samples"):
+ s.eevee.taa_render_samples=8
+s.render.fps=24; s.frame_start=1; s.frame_end=96
 s.render.image_settings.file_format="PNG"; s.render.image_settings.color_mode="RGBA"
 s.render.filepath=os.environ.get("ANIMATION_FRAMES","//frames/frame_")
 s.view_settings.view_transform="Standard"; s.view_settings.look="Medium High Contrast"
