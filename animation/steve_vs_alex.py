@@ -8,7 +8,7 @@ bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=Fal
 s=bpy.context.scene
 s.render.engine="BLENDER_EEVEE"
 s.render.threads_mode="FIXED"; s.render.threads=4
-s.render.resolution_x=640; s.render.resolution_y=360; s.render.resolution_percentage=100
+s.render.resolution_x=854; s.render.resolution_y=480; s.render.resolution_percentage=100
 if hasattr(s, "eevee") and hasattr(s.eevee, "taa_render_samples"):
     s.eevee.taa_render_samples=4
 s.render.fps=12; s.frame_start=1; s.frame_end=420
@@ -146,28 +146,22 @@ light("Alex green edge",(5,4,1),800,(.25,1,.35),4,(2,1,0))
 
 # Cinematic camera with a wide opening, gradual push-in, orbit-like reframing and final wide.
 cd=bpy.data.cameras.new("Cinematic camera"); cam=bpy.data.objects.new("Cinematic camera",cd)
-s.collection.objects.link(cam); cd.lens=48; s.camera=cam
+s.collection.objects.link(cam); cd.lens=42; s.camera=cam
 camera_keys=[
-    (1,(0,4.8,-12.5),(0,1.45,0)),
-    (84,(0,4.2,-10.8),(0,1.45,0)),
-    (168,(-3.2,3.8,-8.5),(0,1.5,0)),
-    (252,(3.2,3.8,-8.5),(0,1.5,0)),
-    (336,(0,3.6,-8.0),(0,1.55,0)),
-    (420,(0,4.8,-12.5),(0,1.4,0))]
+    (1,(0,4.4,-18.0),(0,1.45,0)),
+    (420,(0,4.4,-18.0),(0,1.45,0))]
 for f,loc,target in camera_keys:
     s.frame_set(f); cam.location=loc
     cam.rotation_euler=(Vector(target)-cam.location).to_track_quat("-Z","Y").to_euler()
-    cam.keyframe_insert(data_path="location",frame=f)
-    cam.keyframe_insert(data_path="rotation_euler",frame=f)
-smooth(cam)
+# Fixed, level camera: keeps both characters inside the frame for the full scene.
 
 # Characters enter, stop at a respectful distance, hold eye contact, then turn toward camera.
 for f,sx,ax in [(1,-4.1,4.1),(60,-3.2,3.2),(120,-2.4,2.4),(180,-2.25,2.25),
                 (300,-2.25,2.25),(360,-2.6,2.6),(420,-3.0,3.0)]:
     key(steve["root"],f,loc=(sx,0,0)); key(alex["root"],f,loc=(ax,0,0))
 for f in (1,60,120,180,300,360,420):
-    key(steve["root"],f,rot=(0,0,math.radians(90)))
-    key(alex["root"],f,rot=(0,0,math.radians(-90)))
+    key(steve["root"],f,rot=(0,math.radians(-90),0))
+    key(alex["root"],f,rot=(0,math.radians(90),0))
 # Calm idle movement and a synchronized dramatic pose; no strikes or weapon motions.
 for ch,phase in ((steve,0),(alex,math.pi)):
     for f in range(1,421,30):
@@ -201,8 +195,8 @@ duel_keys=[
     (330,-2.05,2.05,.10,-.10),(375,-2.65,2.65,0,0),(420,-3.0,3.0,0,0)
 ]
 for fr,sx,ax,ss,aa in duel_keys:
-    key(steve["root"],fr,loc=(sx,0,0),rot=(0,0,math.radians(90)+ss))
-    key(alex["root"],fr,loc=(ax,0,0),rot=(0,0,math.radians(-90)+aa))
+    key(steve["root"],fr,loc=(sx,0,0),rot=(0,math.radians(-90)+ss,0))
+    key(alex["root"],fr,loc=(ax,0,0),rot=(0,math.radians(90)+aa,0))
 # Broad readable action poses; no detailed real-world fighting technique.
 for ch,sign in ((steve,1),(alex,-1)):
     for fr,angle in [(1,0),(90,-.12),(120,.22),(150,-.48),(180,.30),(210,-.22),
@@ -210,7 +204,7 @@ for ch,sign in ((steve,1),(alex,-1)):
         key(ch["arms"][1],fr,rot=(0,0,angle*sign))
         key(ch["arms"][0],fr,rot=(0,0,-angle*.45*sign))
     for fr,angle in [(1,0),(105,.08),(150,-.10),(195,.12),(240,-.08),(285,.10),(330,-.06),(420,0)]:
-        key(ch["root"],fr,rot=(math.radians(angle),0,ch["root"].rotation_euler.z))
+        key(ch["root"],fr,rot=(0,(-math.pi/2 if sign==1 else math.pi/2)+math.radians(angle)*sign,0))
     for o in [ch["arms"][0],ch["arms"][1]]: smooth(o)
     smooth(ch["root"])
 # Small stylized clash flashes and dust puffs make the action readable in wide shots.
