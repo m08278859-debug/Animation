@@ -306,16 +306,9 @@ for obj in [o for o in s.objects if o.name=="Torch crystal"]:
         key(obj,frame,scale=(base.x*factor,base.y,base.z*factor))
     smooth(obj)
 
-# Retiming all animated channels to true 30 fps while preserving the authored poses.
-for action in bpy.data.actions:
-    for fc in action.fcurves:
-        for point in fc.keyframe_points:
-            point.co.x = 1.0 + (point.co.x - 1.0) * 2.5
-            point.handle_left.x = 1.0 + (point.handle_left.x - 1.0) * 2.5
-            point.handle_right.x = 1.0 + (point.handle_right.x - 1.0) * 2.5
-        fc.update()
-s.frame_end=1050
-s.render.fps=30
+# Keep authored keyframes; create smooth 30 fps output with FFmpeg motion interpolation.
+s.frame_end=420
+s.render.fps=12
 s.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.getcwd(),"steve_vs_alex.blend"))
 bpy.ops.render.render(animation=True)
