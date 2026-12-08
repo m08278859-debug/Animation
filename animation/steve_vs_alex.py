@@ -38,9 +38,14 @@ def key(o,f,loc=None,rot=None,scale=None):
  if rot is not None:o.rotation_euler=rot; o.keyframe_insert(data_path="rotation_euler",frame=f)
  if scale is not None:o.scale=scale; o.keyframe_insert(data_path="scale",frame=f)
 def smooth(o):
- if o.animation_data and o.animation_data.action:
-  for fc in o.animation_data.action.fcurves:
-   for p in fc.keyframe_points:p.interpolation="BEZIER"
+ if not o.animation_data or not o.animation_data.action: return
+ try:
+  curves=o.animation_data.action.fcurves
+ except AttributeError:
+  # Blender 5 uses layered Actions; its default interpolation is already Bezier.
+  return
+ for fc in curves:
+  for p in fc.keyframe_points:p.interpolation="BEZIER"
 def fighter(n,x,shirt,trousers,face,hairmat,alex=False):
  root=emp(n+" root",(x,0,0))
  cube(n+" torso",(0,1.48,0),(.78,.88,.42),shirt,parent=root)
