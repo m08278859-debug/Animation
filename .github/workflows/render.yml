@@ -1,4 +1,4 @@
-name: Render animation
+name: Render 35-second Minecraft animation
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender, FFmpeg and Python
@@ -24,30 +24,32 @@ jobs:
           sudo apt-get install -y blender ffmpeg python3 libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri libgles2
           blender --version
           ffmpeg -version | head -n 1
-      - name: Generate original fight sound effects
+      - name: Generate original cinematic ambience
         run: python3 audio/generate_sfx.py
-      - name: Render animation
+      - name: Render all 420 frames (35 seconds at 12 fps)
         env:
           ANIMATION_FRAMES: ${{ github.workspace }}/frames/frame_
         run: |
           mkdir -p frames
-          timeout 25m env LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless blender -b -t 2 --python animation/steve_vs_alex.py
+          timeout 40m env LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless blender -b -t 4 --python animation/steve_vs_alex.py
           test -s frames/frame_0001.png
-          test "$(find frames -maxdepth 1 -name 'frame_*.png' | wc -l)" -ge 96
-      - name: Encode frames and mix sound effects into final MP4
+          test "$(find frames -maxdepth 1 -name 'frame_*.png' | wc -l)" -eq 420
+      - name: Encode 35-second MP4 and mix soundtrack
         run: |
           mkdir -p output
-          ffmpeg -y -framerate 24 -i frames/frame_%04d.png -i audio/fight_sfx.wav \
-            -map 0:v:0 -map 1:a:0 -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p \
-            -c:a aac -b:a 192k -shortest output/steve_vs_alex_final.mp4
-          test -s output/steve_vs_alex_final.mp4
-      - name: Upload final video and project
+          ffmpeg -y -framerate 12 -i frames/frame_%04d.png -i audio/cinematic_ambience.wav \
+            -map 0:v:0 -map 1:a:0 -t 35 -r 24 -fps_mode cfr \
+            -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p \
+            -c:a aac -b:a 160k -shortest output/steve_vs_alex_35s.mp4
+          test -s output/steve_vs_alex_35s.mp4
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/steve_vs_alex_35s.mp4 | grep -E '^35([.]0+)?$'
+      - name: Upload final video and editable Blender project
         uses: actions/upload-artifact@v4
         with:
-          name: steve-vs-alex-final-video
+          name: steve-vs-alex-35s-final
           path: |
-            output/steve_vs_alex_final.mp4
-            audio/fight_sfx.wav
+            output/steve_vs_alex_35s.mp4
+            audio/cinematic_ambience.wav
             steve_vs_alex.blend
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
