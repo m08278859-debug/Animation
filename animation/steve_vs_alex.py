@@ -8,9 +8,9 @@ bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=Fal
 s=bpy.context.scene
 s.render.engine="BLENDER_EEVEE"
 s.render.threads_mode="FIXED"; s.render.threads=4
-s.render.resolution_x=854; s.render.resolution_y=480; s.render.resolution_percentage=100
+s.render.resolution_x=1280; s.render.resolution_y=720; s.render.resolution_percentage=100
 if hasattr(s, "eevee") and hasattr(s.eevee, "taa_render_samples"):
-    s.eevee.taa_render_samples=4
+    s.eevee.taa_render_samples=32
 s.render.fps=12; s.frame_start=1; s.frame_end=420
 s.render.image_settings.file_format="PNG"; s.render.image_settings.color_mode="RGBA"
 s.render.filepath=os.environ.get("ANIMATION_FRAMES","//frames/frame_")
@@ -100,8 +100,20 @@ def fighter(n,x,shirt,trousers,face,hairmat,alex=False):
     if alex:
         cube(n+" hair left",(-.30,2.48,.02),(.13,.54,.58),hairmat,parent=root)
         cube(n+" hair right",(.30,2.49,-.02),(.13,.50,.58),hairmat,parent=root)
-    cube(n+" eye left",(-.14,2.45,-.296),(.075,.075,.025),eye,.004,root)
-    cube(n+" eye right",(.14,2.45,-.296),(.075,.075,.025),eye,.004,root)
+    # Layered pixel eyes and switchable mouths provide facial acting for close shots.
+    white=mat(n+" eye whites",(.94,.91,.82)); iris=mat(n+" iris",(.16,.28,.38))
+    cube(n+" eye white L",(-.14,2.47,-.302),(.12,.13,.035),white,.004,root)
+    cube(n+" eye white R",(.14,2.47,-.302),(.12,.13,.035),white,.004,root)
+    cube(n+" iris L",(-.13,2.46,-.324),(.055,.075,.018),iris,.002,root)
+    cube(n+" iris R",(.15,2.46,-.324),(.055,.075,.018),iris,.002,root)
+    cube(n+" pupil L",(-.13,2.46,-.337),(.027,.045,.012),eye,.001,root)
+    cube(n+" pupil R",(.15,2.46,-.337),(.027,.045,.012),eye,.001,root)
+    brow_l=cube(n+" eyebrow L",(-.14,2.59,-.315),(.16,.035,.025),hairmat,.002,root)
+    brow_r=cube(n+" eyebrow R",(.14,2.59,-.315),(.16,.035,.025),hairmat,.002,root)
+    mouth_closed=cube(n+" mouth closed",(0,2.30,-.315),(.18,.035,.025),eye,.002,root)
+    mouth_open=cube(n+" mouth open",(0,2.29,-.318),(.13,.11,.025),eye,.002,root)
+    mouth_smile=cube(n+" mouth smile",(0,2.285,-.32),(.20,.025,.025),hairmat,.002,root)
+    for obj in (mouth_open,mouth_smile): obj.hide_render=True; obj.hide_viewport=True
     arms=[]; legs=[]
     for side,sx in (("L",-.49),("R",.49)):
         p=emp(n+" "+side+" arm pivot",(sx,1.88,0),root)
@@ -113,7 +125,27 @@ def fighter(n,x,shirt,trousers,face,hairmat,alex=False):
         cube(n+" "+side+" leg",(0,-.40,0),(.32,.82,.36),trousers,parent=p)
         cube(n+" "+side+" boot",(0,-.82,-.035),(.34,.20,.42),stone,parent=p)
         legs.append(p)
-    return {"root":root,"arms":arms,"legs":legs}
+    # Editable skeletal performance rig; limb pivots remain animator-friendly controls.
+    arm_data=bpy.data.armatures.new(n+" performance rig")
+    rig=bpy.data.objects.new(n+" PERFORMANCE RIG",arm_data); s.collection.objects.link(rig)
+    rig.show_in_front=True; arm_data.display_type="BBONE"
+    bpy.context.view_layer.objects.active=rig; rig.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bones={}
+    def make_bone(name,head,tail,parent=None):
+        b=arm_data.edit_bones.new(name); b.head=head; b.tail=tail
+        if parent: b.parent=bones[parent]
+        bones[name]=b
+    make_bone("root",(0,0,0),(0,1,0))
+    make_bone("spine",(0,1,0),(0,1.9,0),"root")
+    make_bone("head",(0,1.9,0),(0,2.8,0),"spine")
+    make_bone("arm.L",(-.45,1.9,0),(-.5,1.1,0),"spine")
+    make_bone("arm.R",(.45,1.9,0),(.5,1.1,0),"spine")
+    make_bone("leg.L",(-.2,1.1,0),(-.2,.15,0),"root")
+    make_bone("leg.R",(.2,1.1,0),(.2,.15,0),"root")
+    bpy.ops.object.mode_set(mode="OBJECT"); rig.select_set(False)
+    rig["purpose"]="Editable Minecraft-style skeleton with separate limb pivot animation controls"
+    return {"root":root,"arms":arms,"legs":legs,"rig":rig,"face":[brow_l,brow_r,mouth_closed,mouth_open,mouth_smile]}
 
 steve=fighter("STEVE",-4.1,blue,pants,skin,hair)
 alex=fighter("ALEX",4.1,green,apants,askin,orange,True)
@@ -153,6 +185,9 @@ camera_keys=[
 for f,loc,target in camera_keys:
     s.frame_set(f); cam.location=loc
     cam.rotation_euler=(Vector(target)-cam.location).to_track_quat("-Z","Y").to_euler()
+# Focal-length choreography adds emphasis while preserving the two-character composition.
+for fr,lens in [(1,38),(60,44),(120,52),(180,48),(240,54),(300,50),(360,44),(420,40)]:
+    s.frame_set(fr); cd.lens=lens; cd.keyframe_insert(data_path="lens",frame=fr)
 # Fixed, level camera: keeps both characters inside the frame for the full scene.
 
 # Characters enter, stop at a respectful distance, hold eye contact, then turn toward camera.
@@ -174,6 +209,31 @@ for ch,phase in ((steve,0),(alex,math.pi)):
         key(ch["legs"][0],f,rot=(0,0,sway*.35))
         key(ch["legs"][1],f,rot=(0,0,-sway*.35))
     for o in [ch["root"],*ch["arms"],*ch["legs"]]: smooth(o)
+
+
+# Facial acting beats: dialogue mouth poses, surprise and smiles.
+def set_face_expression(ch, frame, expression):
+    brow_l,brow_r,closed,opened,smile=ch["face"]
+    s.frame_set(frame)
+    for obj in (closed,opened,smile):
+        obj.hide_render=True; obj.hide_viewport=True
+        obj.keyframe_insert(data_path="hide_render",frame=frame)
+        obj.keyframe_insert(data_path="hide_viewport",frame=frame)
+    chosen={"neutral":closed,"talk":opened,"smile":smile,"surprised":opened}[expression]
+    chosen.hide_render=False; chosen.hide_viewport=False
+    chosen.keyframe_insert(data_path="hide_render",frame=frame)
+    chosen.keyframe_insert(data_path="hide_viewport",frame=frame)
+    tilt={"neutral":0,"talk":-.04,"smile":.12,"surprised":-.18}[expression]
+    brow_l.rotation_euler[1]=tilt; brow_r.rotation_euler[1]=-tilt
+    brow_l.keyframe_insert(data_path="rotation_euler",frame=frame)
+    brow_r.keyframe_insert(data_path="rotation_euler",frame=frame)
+for ch,offset in ((steve,0),(alex,8)):
+    for fr,expr in [(1,"neutral"),(42+offset,"talk"),(72+offset,"neutral"),
+                    (116+offset,"surprised"),(145+offset,"neutral"),
+                    (205+offset,"talk"),(236+offset,"neutral"),
+                    (300+offset,"smile"),(350+offset,"neutral"),(405,"smile")]:
+        set_face_expression(ch,fr,expr)
+    for obj in ch["face"]: smooth(obj)
 
 
 # Epic, non-graphic Minecraft-style fantasy duel: readable character action and camera beats.
