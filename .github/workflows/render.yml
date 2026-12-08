@@ -28,10 +28,11 @@ jobs:
         run: python3 audio/generate_sfx.py
       - name: Render animation
         env:
-          ANIMATION_OUTPUT: ${{ github.workspace }}/steve_vs_alex_video.mp4
+          ANIMATION_FRAMES: ${{ github.workspace }}/frames/frame_
         run: |
+          mkdir -p frames
           blender -b -t 4 --python animation/steve_vs_alex.py
-          test -s steve_vs_alex_video.mp4
+          test -s frames/frame_0001.png
       - name: Mix sound effects into final MP4
         run: |
           mkdir -p output
