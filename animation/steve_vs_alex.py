@@ -121,7 +121,8 @@ alex=fighter("ALEX",4.1,green,apants,askin,orange,True)
 # Arena: block-built basalt courtyard, trim, pillars and warm torches.
 cube("Arena floor",(0,-.22,0),(18,.35,12),floor,.12)
 for x in (-7.1,7.1): cube("Side wall",(x,1.3,0),(.35,2.8,10),stone,.06)
-for y in (-4.8,4.8): cube("End wall",(0,1.3,y),(14.2,2.8,.35),stone,.06)
+# Keep the near side open for an unobstructed camera view.
+for y in (5.8,): cube("Far end wall",(0,1.3,y),(14.2,2.8,.35),stone,.06)
 for x in (-6,-3,0,3,6): cube("Floor inlay",(x,-.025,0),(.035,.02,9),trim,.004)
 for x in (-6,6):
     for y in (-3.8,3.8):
@@ -147,12 +148,12 @@ light("Alex green edge",(5,4,1),800,(.25,1,.35),4,(2,1,0))
 cd=bpy.data.cameras.new("Cinematic camera"); cam=bpy.data.objects.new("Cinematic camera",cd)
 s.collection.objects.link(cam); cd.lens=48; s.camera=cam
 camera_keys=[
-    (1,(0,6.5,-16.5),(0,1.4,0)),
-    (84,(0,5.8,-14.8),(0,1.45,0)),
-    (168,(-4.8,5.0,-11.5),(0,1.5,0)),
-    (252,(4.8,5.0,-11.5),(0,1.5,0)),
-    (336,(0,4.5,-10.8),(0,1.55,0)),
-    (420,(0,6.0,-16.0),(0,1.4,0))]
+    (1,(0,4.8,-12.5),(0,1.45,0)),
+    (84,(0,4.2,-10.8),(0,1.45,0)),
+    (168,(-3.2,3.8,-8.5),(0,1.5,0)),
+    (252,(3.2,3.8,-8.5),(0,1.5,0)),
+    (336,(0,3.6,-8.0),(0,1.55,0)),
+    (420,(0,4.8,-12.5),(0,1.4,0))]
 for f,loc,target in camera_keys:
     s.frame_set(f); cam.location=loc
     cam.rotation_euler=(Vector(target)-cam.location).to_track_quat("-Z","Y").to_euler()
