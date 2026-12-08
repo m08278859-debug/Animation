@@ -21,7 +21,7 @@ jobs:
       - name: Install Blender, FFmpeg and Python
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg python3
+          sudo apt-get install -y blender ffmpeg python3 libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri libgles2
           blender --version
           ffmpeg -version | head -n 1
       - name: Generate original fight sound effects
@@ -31,7 +31,7 @@ jobs:
           ANIMATION_FRAMES: ${{ github.workspace }}/frames/frame_
         run: |
           mkdir -p frames
-          blender -b -t 4 --python animation/steve_vs_alex.py
+          LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless blender -b -t 4 --python animation/steve_vs_alex.py
           test -s frames/frame_0001.png
       - name: Encode frames and mix sound effects into final MP4
         run: |
