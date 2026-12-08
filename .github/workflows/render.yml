@@ -2,6 +2,11 @@ name: Render animation
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'animation/**'
+      - '.github/workflows/render.yml'
 
 permissions:
   contents: read
