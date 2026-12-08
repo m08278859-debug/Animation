@@ -95,6 +95,18 @@ for ch,phase in ((steve,0),(alex,math.pi)):
   v=math.sin(f/24*math.pi+phase)*.32; key(ch["legs"][0],f,rot=(v,0,0)); key(ch["legs"][1],f,rot=(-v,0,0))
 for ch in (steve,alex):
  for o in [ch["root"],*ch["arms"],*ch["legs"]]:smooth(o)
+# Animated torch pulse adds subtle life to the arena.
+for idx, obj in enumerate([o for o in s.objects if o.name == "Torch crystal"]):
+    base = obj.scale.copy()
+    for frame, factor in [(1,0.94),(12,1.06),(24,0.96),(36,1.08),(48,0.94)]:
+        key(obj,frame,scale=(base.x*factor,base.y,base.z*factor))
+    # Repeat the pulse across the preview timeline.
+    if obj.animation_data and obj.animation_data.action:
+        for fc in obj.animation_data.action.fcurves:
+            for kp in fc.keyframe_points:
+                kp.interpolation="BEZIER"
+            fc.modifiers.new("CYCLES")
+
 # Spark burst at sword impact
 for i in range(24):
  o=cube("Impact spark %02d"%i,(0,1.55,0),(.055,.055,.055),sparkmat if i%2==0 else fire,.006)
