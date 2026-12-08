@@ -9,9 +9,12 @@ s=bpy.context.scene
 s.render.engine="BLENDER_EEVEE"
 s.render.threads_mode="FIXED"; s.render.threads=4
 s.render.resolution_x=1280; s.render.resolution_y=720; s.render.resolution_percentage=100
-if hasattr(s, "eevee") and hasattr(s.eevee, "taa_render_samples"):
-    s.eevee.taa_render_samples=32
-s.render.fps=12; s.frame_start=1; s.frame_end=420
+if hasattr(s, "eevee"):
+    if hasattr(s.eevee, "taa_render_samples"): s.eevee.taa_render_samples=64
+    if hasattr(s.eevee, "use_gtao"): s.eevee.use_gtao=True
+    if hasattr(s.eevee, "gtao_distance"): s.eevee.gtao_distance=3.0
+    if hasattr(s.eevee, "gtao_factor"): s.eevee.gtao_factor=1.25
+s.render.fps=30; s.frame_start=1; s.frame_end=1050
 s.render.image_settings.file_format="PNG"; s.render.image_settings.color_mode="RGBA"
 s.render.filepath=os.environ.get("ANIMATION_FRAMES","//frames/frame_")
 s.view_settings.view_transform="Standard"; s.view_settings.look="Medium High Contrast"
@@ -303,6 +306,16 @@ for obj in [o for o in s.objects if o.name=="Torch crystal"]:
         key(obj,frame,scale=(base.x*factor,base.y,base.z*factor))
     smooth(obj)
 
+# Retiming all animated channels to true 30 fps while preserving the authored poses.
+for action in bpy.data.actions:
+    for fc in action.fcurves:
+        for point in fc.keyframe_points:
+            point.co.x = 1.0 + (point.co.x - 1.0) * 2.5
+            point.handle_left.x = 1.0 + (point.handle_left.x - 1.0) * 2.5
+            point.handle_right.x = 1.0 + (point.handle_right.x - 1.0) * 2.5
+        fc.update()
+s.frame_end=1050
+s.render.fps=30
 s.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.getcwd(),"steve_vs_alex.blend"))
 bpy.ops.render.render(animation=True)
