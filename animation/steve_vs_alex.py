@@ -112,9 +112,6 @@ for i in range(24):
  o=cube("Impact spark %02d"%i,(0,1.55,0),(.055,.055,.055),sparkmat if i%2==0 else fire,.006)
  a=i/24*math.tau; r=random.uniform(.45,1.25); end=(math.cos(a)*r,1.55+random.uniform(-.7,.7),math.sin(a)*r); start=67+i%5
  key(o,start,loc=(0,1.55,0),scale=(.05,.05,.05)); key(o,start+9,loc=end,scale=(.012,.012,.012)); key(o,start+17,loc=end,scale=(.001,.001,.001)); smooth(o)
-# Compositor glow
-s.use_nodes=True; ns=s.node_tree.nodes; ns.clear(); rl=ns.new("CompositorNodeRLayers")
-gl=ns.new("CompositorNodeGlare"); gl.glare_type="FOG_GLOW"; gl.quality="MEDIUM"; gl.threshold=1.2
-co=ns.new("CompositorNodeComposite"); s.node_tree.links.new(rl.outputs["Image"],gl.inputs["Image"]); s.node_tree.links.new(gl.outputs["Image"],co.inputs["Image"])
+# Emissive sparks and torch materials provide the impact glow without compositor nodes.
 s.frame_set(1); blend=os.path.join(os.getcwd(),"steve_vs_alex.blend")
 bpy.ops.wm.save_as_mainfile(filepath=blend); bpy.ops.render.render(animation=True)
