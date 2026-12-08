@@ -26,7 +26,7 @@ def cube(n,loc,dim,ma,bev=.025,parent=None):
  if ma:o.data.materials.append(ma)
  if bev:
   b=o.modifiers.new("Edge bevel","BEVEL"); b.width=bev; b.segments=2; o.modifiers.new("Weighted normals","WEIGHTED_NORMAL")
- if parent:o.parent=parent; o.matrix_parent_inverse=parent.matrix_world.inverted()
+ if parent:o.parent=parent
  return o
 def emp(n,loc,parent=None):
  o=bpy.data.objects.new(n,None); s.collection.objects.link(o); o.location=loc
@@ -84,8 +84,8 @@ key(cam,1,loc=(0,6.2,-14.2)); key(cam,72,loc=(0,5.7,-13.6)); key(cam,144,loc=(0,
 # Fighters approach, clash, recoil and reset
 for f,sx,ax in [(1,-3,3),(24,-2.3,2.3),(48,-1.45,1.45),(72,-1.25,1.25),(96,-1.65,1.65),(120,-1.4,1.4),(144,-1.55,1.55)]:
  key(steve["root"],f,loc=(sx,0,0)); key(alex["root"],f,loc=(ax,0,0))
-for f,sa,aa in [(1,-20,160),(48,-12,168),(72,0,180),(96,-18,160),(120,8,190),(144,0,180)]:
- key(steve["root"],f,rot=(0,0,math.radians(sa))); key(alex["root"],f,rot=(0,0,math.radians(aa)))
+for f,sa,aa in [(1,-90,90),(48,-78,78),(72,-90,90),(96,-105,105),(120,-85,85),(144,-90,90)]:
+ key(steve["root"],f,rot=(0,math.radians(sa),0)); key(alex["root"],f,rot=(0,math.radians(aa),0))
 for f,sr,ar in [(1,-25,-25),(28,-55,-40),(48,-95,-65),(62,35,-100),(72,-80,35),(86,40,-85),(102,-30,20),(120,-70,-70),(144,-20,-20)]:
  key(steve["arms"][1],f,rot=(math.radians(sr),0,math.radians(-20))); key(alex["arms"][1],f,rot=(math.radians(ar),0,math.radians(20)))
 for f,a in [(1,10),(48,25),(72,-20),(96,25),(120,-10),(144,10)]:
