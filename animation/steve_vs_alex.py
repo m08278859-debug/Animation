@@ -105,12 +105,7 @@ for idx, obj in enumerate([o for o in s.objects if o.name == "Torch crystal"]):
     base = obj.scale.copy()
     for frame, factor in [(1,0.94),(12,1.06),(24,0.96),(36,1.08),(48,0.94)]:
         key(obj,frame,scale=(base.x*factor,base.y,base.z*factor))
-    # Repeat the pulse across the preview timeline.
-    if obj.animation_data and obj.animation_data.action:
-        for fc in obj.animation_data.action.fcurves:
-            for kp in fc.keyframe_points:
-                kp.interpolation="BEZIER"
-            fc.modifiers.new("CYCLES")
+    # Smooth interpolation; the preview uses a finite sequence of pulses.
 
 # Spark burst at sword impact
 for i in range(24):
