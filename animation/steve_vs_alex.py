@@ -37,6 +37,30 @@ fire=mat("Torch glow",(1,.25,.025),emit=(1,.12,.015),power=3)
 blueglow=mat("Blue ambience",(.03,.22,.9),emit=(.02,.15,1),power=3)
 greenglow=mat("Green ambience",(.1,.7,.25),emit=(.04,.5,.12),power=3)
 
+# Vanilla-inspired 16x16 pixel-art surface treatment (original patterns, not copied game assets).
+def pixelize_material(material, base, seed):
+    rng=random.Random(seed)
+    img=bpy.data.images.new(material.name+" 16x16 pixel texture",width=16,height=16,alpha=True)
+    pixels=[]
+    for y in range(16):
+        for x in range(16):
+            shade=rng.choice((.78,.88,.96,1.0,1.06,1.12))
+            if (x+y*3+seed)%17==0: shade*=.72
+            pixels.extend((min(1,base[0]*shade),min(1,base[1]*shade),min(1,base[2]*shade),1))
+    img.pixels[:]=pixels
+    img.pack()
+    nodes=material.node_tree.nodes; links=material.node_tree.links
+    bs=nodes.get("Principled BSDF")
+    tex=nodes.new("ShaderNodeTexImage"); tex.image=img
+    tex.interpolation="Closest"; tex.extension="REPEAT"
+    links.new(tex.outputs["Color"],bs.inputs["Base Color"])
+for idx,(m,c) in enumerate([
+    (blue,(.035,.16,.62)),(pants,(.07,.10,.30)),(skin,(.64,.40,.25)),(hair,(.10,.045,.02)),
+    (green,(.12,.42,.13)),(apants,(.17,.20,.16)),(askin,(.76,.51,.32)),(orange,(.78,.20,.025)),
+    (eye,(.012,.009,.006)),(stone,(.055,.075,.10)),(floor,(.12,.15,.19)),(trim,(.38,.22,.08))
+]):
+    pixelize_material(m,c,idx+11)
+
 def cube(n,loc,dim,ma,bev=.025,parent=None):
     bpy.ops.mesh.primitive_cube_add(size=1,location=loc)
     o=bpy.context.object; o.name=n; o.dimensions=dim
@@ -155,6 +179,47 @@ for ch,phase in ((steve,0),(alex,math.pi)):
         key(ch["legs"][0],f,rot=(0,0,sway*.35))
         key(ch["legs"][1],f,rot=(0,0,-sway*.35))
     for o in [ch["root"],*ch["arms"],*ch["legs"]]: smooth(o)
+
+
+# Epic, non-graphic Minecraft-style fantasy duel: readable character action and camera beats.
+sword_steel=mat("Pixel sword steel",(.62,.70,.78),.25,.35)
+sword_gold=mat("Pixel sword guard",(.95,.58,.08),.45,.3)
+def add_sword(name,arm):
+    blade=cube(name+" blade",(0,-1.25,-.20),(.16,.92,.10),sword_steel,.008,arm)
+    tip=cube(name+" tip",(0,-1.74,-.20),(.12,.18,.10),sword_steel,.004,arm)
+    guard=cube(name+" guard",(0,-.78,-.20),(.42,.10,.13),sword_gold,.006,arm)
+    grip=cube(name+" grip",(0,-.60,-.20),(.13,.28,.13),hair,.004,arm)
+    return [blade,tip,guard,grip]
+steve_sword=add_sword("Steve pixel sword",steve["arms"][1])
+alex_sword=add_sword("Alex pixel sword",alex["arms"][1])
+# A clear sequence of establishing, approach, clash, separation and final hero framing.
+duel_keys=[
+    (1,-4.1,4.1,0,0),(60,-3.0,3.0,0,0),(105,-1.9,1.9,0,0),
+    (150,-2.15,2.15,.18,-.18),(195,-1.65,1.65,-.22,.22),
+    (240,-2.25,2.25,.12,-.12),(285,-1.8,1.8,-.16,.16),
+    (330,-2.05,2.05,.10,-.10),(375,-2.65,2.65,0,0),(420,-3.0,3.0,0,0)
+]
+for fr,sx,ax,ss,aa in duel_keys:
+    key(steve["root"],fr,loc=(sx,0,0),rot=(0,0,math.radians(90)+ss))
+    key(alex["root"],fr,loc=(ax,0,0),rot=(0,0,math.radians(-90)+aa))
+# Broad readable action poses; no detailed real-world fighting technique.
+for ch,sign in ((steve,1),(alex,-1)):
+    for fr,angle in [(1,0),(90,-.12),(120,.22),(150,-.48),(180,.30),(210,-.22),
+                     (240,.42),(270,-.35),(300,.25),(330,-.18),(360,.12),(420,0)]:
+        key(ch["arms"][1],fr,rot=(0,0,angle*sign))
+        key(ch["arms"][0],fr,rot=(0,0,-angle*.45*sign))
+    for fr,angle in [(1,0),(105,.08),(150,-.10),(195,.12),(240,-.08),(285,.10),(330,-.06),(420,0)]:
+        key(ch["root"],fr,rot=(math.radians(angle),0,ch["root"].rotation_euler.z))
+    for o in [ch["arms"][0],ch["arms"][1]]: smooth(o)
+    smooth(ch["root"])
+# Small stylized clash flashes and dust puffs make the action readable in wide shots.
+for fr in (150,240,330):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=.22,location=(0,1.55,-.45))
+    flash=bpy.context.object; flash.name="Duel sparkle"
+    flash.data.materials.append(fire if fr!=240 else blueglow)
+    for f,sc in [(fr-3,(.01,.01,.01)),(fr,(1.0,1.0,1.0)),(fr+4,(.01,.01,.01))]:
+        key(flash,f,scale=sc)
+    smooth(flash)
 
 # Floating ambient motes and a central light pulse: cinematic atmosphere, not an impact.
 for i in range(32):
