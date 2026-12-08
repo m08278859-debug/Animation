@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'animation/**'
+      - 'audio/**'
       - '.github/workflows/render.yml'
 
 permissions:
@@ -17,24 +18,34 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender and FFmpeg
+      - name: Install Blender, FFmpeg and Python
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg
+          sudo apt-get install -y blender ffmpeg python3
           blender --version
-      - name: Render Steve vs Alex
+          ffmpeg -version | head -n 1
+      - name: Generate original fight sound effects
+        run: python3 audio/generate_sfx.py
+      - name: Render animation
         env:
-          ANIMATION_OUTPUT: ${{ github.workspace }}/steve_vs_alex.mp4
+          ANIMATION_OUTPUT: ${{ github.workspace }}/steve_vs_alex_video.mp4
+        run: |
+          blender -b -t 4 --python animation/steve_vs_alex.py
+          test -s steve_vs_alex_video.mp4
+      - name: Mix sound effects into final MP4
         run: |
           mkdir -p output
-          ANIMATION_OUTPUT="$ANIMATION_OUTPUT" blender -b -t 4 --python animation/steve_vs_alex.py
-          test -s steve_vs_alex.mp4
-          mv steve_vs_alex.mp4 output/steve_vs_alex.mp4
-          if [ -f steve_vs_alex.blend ]; then mv steve_vs_alex.blend output/steve_vs_alex.blend; fi
-      - name: Upload rendered files
+          ffmpeg -y -i steve_vs_alex_video.mp4 -i audio/fight_sfx.wav \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k \
+            -shortest output/steve_vs_alex_final.mp4
+          test -s output/steve_vs_alex_final.mp4
+      - name: Upload final video and project
         uses: actions/upload-artifact@v4
         with:
-          name: steve-vs-alex-mp4
-          path: output/
-          if-no-files-found: error
+          name: steve-vs-alex-final-video
+          path: |
+            output/steve_vs_alex_final.mp4
+            audio/fight_sfx.wav
+            steve_vs_alex_video.blend
+          if-no-files-found: warn
           retention-days: 14
