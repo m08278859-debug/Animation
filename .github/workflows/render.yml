@@ -31,7 +31,7 @@ jobs:
           ANIMATION_FRAMES: ${{ github.workspace }}/frames/frame_
         run: |
           mkdir -p frames
-          timeout 40m env LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless blender -b -t 4 --python animation/steve_vs_alex.py
+          timeout 170m env LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless blender -b -t 2 --python animation/steve_vs_alex.py
           test -s frames/frame_0001.png
           test "$(find frames -maxdepth 1 -name 'frame_*.png' | wc -l)" -eq 1050
       - name: Encode 35-second MP4 and mix soundtrack
