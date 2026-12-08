@@ -3,7 +3,7 @@ from mathutils import Vector
 random.seed(23)
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 s=bpy.context.scene
-s.render.engine="BLENDER_EEVEE_NEXT"
+s.render.engine="BLENDER_EEVEE"
 s.render.threads_mode="FIXED"; s.render.threads=4
 s.render.resolution_x=1280; s.render.resolution_y=720; s.render.resolution_percentage=100
 s.render.fps=24; s.frame_start=1; s.frame_end=144
