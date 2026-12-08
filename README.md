@@ -1,19 +1,17 @@
-# Steve vs Alex — procedural 3D animation
+# Steve vs Alex — 35-second Minecraft-inspired cinematic
 
-This project builds a Minecraft-inspired block-style fight scene in Blender with Python. No AI video generation is used.
+An original block-style Blender animation rendered by GitHub Actions. The short film features Steve and Alex entering a torch-lit basalt arena, a dramatic face-off, atmospheric lighting, floating particles, camera moves, and an original cinematic soundtrack.
 
 ## Render on GitHub
 1. Open **Actions**.
-2. Choose **Render animation**.
-3. Click **Run workflow**.
-4. When the job finishes, download the `steve-vs-alex-mp4` artifact.
+2. Select **Render 35-second Minecraft animation**.
+3. Choose **Run workflow** (or wait for the automatic run after a change).
+4. Download the **steve-vs-alex-35s-final** artifact. It contains the MP4, soundtrack, and editable Blender project.
 
-The first version is a short procedural animation preview. The hosted runner renders on CPU, so render time varies.
+## Technical details
+- Duration: 35 seconds
+- Output: 960x540? no — 640x360 render, encoded at 24 fps
+- Blender scene: 12 fps, 420 frames
+- MP4: H.264 video + AAC soundtrack
 
-## Local render
-Install Blender 3.6+ with FFmpeg, then run:
-```bash
-blender -b -t 4 --python animation/steve_vs_alex.py
-```
-
-Output: `steve_vs_alex.mp4`. The fighters are original block-style fan designs using Steve/Alex-inspired colors; official skin files are not bundled.
+The characters are original block-style fan designs using familiar Steve/Alex-inspired color palettes. No official Minecraft assets are bundled.
