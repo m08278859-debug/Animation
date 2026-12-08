@@ -1,66 +1,58 @@
 #!/usr/bin/env python3
-"""Create original procedural sword-fight sound effects; no external samples."""
+"""Create an original 35-second cinematic ambient score (no external samples)."""
 import math, random, wave, struct
 from pathlib import Path
 
 RATE=44100
-DURATION=6.0
-random.seed(41)
-left=[0.0]*int(RATE*DURATION)
-def add_tone(start,dur,freq,amp=0.2,kind="sine",sweep=0.0,decay=5.0):
-    begin=int(start*RATE); count=min(int(dur*RATE),len(left)-begin)
+DURATION=35.0
+N=int(RATE*DURATION)
+random.seed(17)
+mix=[0.0]*N
+
+def tone(start,dur,freq,amp=0.05,sweep=0.0,decay=0.0):
+    begin=int(start*RATE); count=min(int(dur*RATE),N-begin)
     phase=0.0
     for i in range(max(0,count)):
         t=i/RATE
-        env=(1.0-math.exp(-t*90))*math.exp(-decay*t)
-        f=freq+sweep*t
-        phase += 2*math.pi*f/RATE
-        if kind=="square": v=1 if math.sin(phase)>=0 else -1
-        elif kind=="triangle": v=(2/math.pi)*math.asin(math.sin(phase))
-        else: v=math.sin(phase)
-        left[begin+i] += amp*env*v
-def add_noise(start,dur,amp=0.16,decay=8.0,lowpass=0.0):
-    begin=int(start*RATE); count=min(int(dur*RATE),len(left)-begin)
+        env=(1.0-math.exp(-t*2.5))*math.exp(-decay*t)
+        phase += 2*math.pi*(freq+sweep*t)/RATE
+        mix[begin+i] += amp*env*math.sin(phase)
+
+def swell(start,dur,amp=0.035):
+    begin=int(start*RATE); count=min(int(dur*RATE),N-begin)
     prev=0.0
     for i in range(max(0,count)):
-        t=i/RATE; n=random.uniform(-1,1)
-        if lowpass:
-            prev += lowpass*(n-prev); n=prev
-        env=math.exp(-decay*t)*(1-math.exp(-t*100))
-        left[begin+i] += amp*env*n
-def whoosh(t, pan_gain=1.0):
-    add_noise(t,0.42,0.28*pan_gain,5.5,0.28)
-    add_tone(t,0.38,520,0.055,"sine",sweep=-850,decay=5)
-def clang(t, bright=1.0):
-    add_noise(t,0.22,0.34*bright,18,0.65)
-    add_tone(t,0.42,1050,0.19*bright,"sine",sweep=-210,decay=4)
-    add_tone(t,0.31,1680,0.10*bright,"sine",sweep=-330,decay=7)
-    add_tone(t,0.55,430,0.13*bright,"sine",sweep=-90,decay=3)
-def thud(t):
-    add_tone(t,0.34,95,0.42,"sine",sweep=-55,decay=8)
-    add_noise(t,0.12,0.14,28,0.08)
-# Low, original arena ambience
-add_tone(0,DURATION,54,0.018,"sine",sweep=2,decay=0.04)
-add_noise(0,DURATION,0.012,0.08,0.035)
-# Footsteps as the fighters close in
-for t in (0.35,0.85,1.35,1.85):
-    thud(t)
-# Sword movement and clashes
-whoosh(1.65); clang(2.02,0.85); thud(2.06)
-whoosh(2.75); clang(3.08,1.0); thud(3.12)
-whoosh(3.85); clang(4.18,0.92); thud(4.22)
-# Final weapon ring and short fading tail
-add_tone(4.75,0.9,760,0.11,"sine",sweep=-170,decay=2.2)
-add_tone(4.76,0.8,1140,0.055,"sine",sweep=-230,decay=3.0)
-# soft limiter and mono PCM
-peak=max(1e-9,max(abs(x) for x in left))
-gain=min(0.92,0.88/peak)
+        t=i/RATE
+        prev += 0.035*(random.uniform(-1,1)-prev)
+        env=(math.sin(math.pi*t/dur)**2) if dur else 0
+        mix[begin+i] += amp*env*prev
+
+# Soft low drone with a slow evolving chord progression.
+tone(0,DURATION,55,.035,sweep=1.2,decay=.008)
+chords=[(110,164.81,220),(98,146.83,196),(82.41,123.47,164.81),(110,164.81,220),(130.81,196,261.63)]
+for idx,base in enumerate(range(0,35,7)):
+    for j,f in enumerate(chords[idx]):
+        tone(base,7.2,f,.025/(j+1),sweep=(.12 if j%2==0 else -.08),decay=.015)
+    tone(base,5.5,base and (330+idx*22) or 330,.012,sweep=-2.0,decay=.18)
+# Gentle rhythmic pulse and airy transitions as the camera changes.
+for t in [0.5,2.5,4.5,6.5,8.5,10.5,12.5,14.5,16.5,18.5,20.5,22.5,24.5,26.5,28.5,30.5,32.5,34.0]:
+    tone(t,.55,72,.045,sweep=-18,decay=3.8)
+for t in [7.5,14.5,21.5,28.5]:
+    swell(t,2.5,.10)
+    tone(t,2.2,523.25,.018,sweep=80,decay=1.2)
+# Smooth fade-in/out and soft limiter.
+for i in range(N):
+    t=i/RATE
+    fade=min(1.0,t/1.4,(DURATION-t)/2.0)
+    mix[i]*=max(0.0,fade)
+peak=max(1e-9,max(abs(x) for x in mix))
+gain=min(1.0,.82/peak)
 out=Path("audio"); out.mkdir(exist_ok=True)
-with wave.open(str(out/"fight_sfx.wav"),"wb") as w:
+with wave.open(str(out/"cinematic_ambience.wav"),"wb") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
     frames=bytearray()
-    for x in left:
+    for x in mix:
         v=max(-1,min(1,x*gain))
         frames += struct.pack("<h",int(v*32767))
     w.writeframes(frames)
-print("Wrote audio/fight_sfx.wav")
+print("Wrote 35-second audio/cinematic_ambience.wav")
