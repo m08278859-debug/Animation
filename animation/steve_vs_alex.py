@@ -7,8 +7,8 @@ s.render.engine="CYCLES"; s.cycles.samples=12; s.cycles.use_denoising=True
 s.render.threads_mode="FIXED"; s.render.threads=4
 s.render.resolution_x=1280; s.render.resolution_y=720; s.render.resolution_percentage=100
 s.render.fps=24; s.frame_start=1; s.frame_end=144
-s.render.image_settings.file_format="FFMPEG"; s.render.ffmpeg.format="MPEG4"; s.render.ffmpeg.codec="H264"; s.render.ffmpeg.constant_rate_factor="MEDIUM"
-s.render.filepath=os.environ.get("ANIMATION_OUTPUT","//steve_vs_alex.mp4")
+s.render.image_settings.file_format="PNG"; s.render.image_settings.color_mode="RGBA"
+s.render.filepath=os.environ.get("ANIMATION_FRAMES","//frames/frame_")
 s.view_settings.view_transform="Standard"; s.view_settings.look="Medium High Contrast"
 def mat(n,c,metal=0,rough=.55,emit=None,power=0):
  m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.use_nodes=True
@@ -116,6 +116,5 @@ for i in range(24):
 s.use_nodes=True; ns=s.node_tree.nodes; ns.clear(); rl=ns.new("CompositorNodeRLayers")
 gl=ns.new("CompositorNodeGlare"); gl.glare_type="FOG_GLOW"; gl.quality="MEDIUM"; gl.threshold=1.2
 co=ns.new("CompositorNodeComposite"); s.node_tree.links.new(rl.outputs["Image"],gl.inputs["Image"]); s.node_tree.links.new(gl.outputs["Image"],co.inputs["Image"])
-s.frame_set(1); out=s.render.filepath
-blend=os.path.join(os.path.dirname(os.path.abspath(out)),"steve_vs_alex.blend") if not out.startswith("//") else "//steve_vs_alex.blend"
+s.frame_set(1); blend=os.path.join(os.getcwd(),"steve_vs_alex.blend")
 bpy.ops.wm.save_as_mainfile(filepath=blend); bpy.ops.render.render(animation=True)
