@@ -46,6 +46,6 @@ jobs:
           path: |
             output/steve_vs_alex_final.mp4
             audio/fight_sfx.wav
-            steve_vs_alex_video.blend
+            steve_vs_alex.blend
           if-no-files-found: warn
           retention-days: 14
