@@ -38,11 +38,15 @@ jobs:
         run: |
           mkdir -p output
           ffmpeg -y -framerate 12 -i frames/frame_%04d.png -i audio/cinematic_ambience.wav \
-            -vf minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir -map 0:v:0 -map 1:a:0 -t 35 -r 30 -fps_mode cfr \
-            -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p \
-            -c:a aac -b:a 160k -shortest output/steve_vs_alex_35s.mp4
+            -vf "tpad=stop_mode=clone:stop_duration=0.25,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir" \
+            -af "apad=pad_dur=0.25" -map 0:v:0 -map 1:a:0 -t 35 -r 30 -fps_mode cfr \
+            -c:v libx264 -preset veryfast -crf 17 -pix_fmt yuv420p \
+            -c:a aac -b:a 192k output/steve_vs_alex_35s.mp4
           test -s output/steve_vs_alex_35s.mp4
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/steve_vs_alex_35s.mp4 | grep -E '^35([.]0+)?$'
+          duration=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/steve_vs_alex_35s.mp4)
+          awk -v d="$duration" 'BEGIN { if (d < 34.95 || d > 35.05) exit 1 }'
+          frames=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 output/steve_vs_alex_35s.mp4)
+          test "$frames" -eq 1050
       - name: Upload final video and editable Blender project
         uses: actions/upload-artifact@v4
         with:
