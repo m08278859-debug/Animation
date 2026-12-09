@@ -195,6 +195,22 @@ for f,loc,target in camera_keys:
 # Focal-length choreography adds emphasis while preserving the two-character composition.
 for fr,lens in [(1,38),(60,44),(120,52),(180,48),(240,54),(300,50),(360,44),(420,40)]:
     s.frame_set(fr); cd.lens=lens; cd.keyframe_insert(data_path="lens",frame=fr)
+# Impact camera language: tiny, controlled shake on sword-contact beats, then settle.
+# The shake is cinematic only; it does not change character movement or staging.
+camera_base = (Vector((0,1.45,0))-Vector((0,4.4,-18.0))).to_track_quat("-Z","Y").to_euler()
+for frame,dx,dy,roll in [
+    (144,0.0,0.0,0.0),(150,-.055,.025,.012),(156,.035,-.015,-.008),(162,0.0,0.0,0.0),
+    (234,0.0,0.0,0.0),(240,.060,.020,-.014),(246,-.030,-.018,.009),(252,0.0,0.0,0.0),
+    (324,0.0,0.0,0.0),(330,-.050,.025,.012),(336,.025,-.012,-.007),(342,0.0,0.0,0.0)
+]:
+    s.frame_set(frame)
+    cam.location=(dx,4.4+dy,-18.0)
+    cam.rotation_euler=camera_base.copy()
+    cam.rotation_euler[2] += roll
+    cam.keyframe_insert(data_path="location",frame=frame)
+    cam.keyframe_insert(data_path="rotation_euler",frame=frame)
+smooth(cam)
+
 # Fixed, level camera: keeps both characters inside the frame for the full scene.
 
 # Characters enter, stop at a respectful distance, hold eye contact, then turn toward camera.
