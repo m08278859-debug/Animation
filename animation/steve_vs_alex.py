@@ -8,7 +8,7 @@ bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=Fal
 s=bpy.context.scene
 s.render.engine="BLENDER_EEVEE"
 s.render.threads_mode="FIXED"; s.render.threads=2
-s.render.resolution_x=960; s.render.resolution_y=540; s.render.resolution_percentage=100
+s.render.resolution_x=1280; s.render.resolution_y=720; s.render.resolution_percentage=100
 if hasattr(s, "eevee"):
     if hasattr(s.eevee, "taa_render_samples"): s.eevee.taa_render_samples=16
     if hasattr(s.eevee, "use_gtao"): s.eevee.use_gtao=False
