@@ -10,10 +10,10 @@ s.render.engine="BLENDER_EEVEE"
 s.render.threads_mode="FIXED"; s.render.threads=2
 s.render.resolution_x=1280; s.render.resolution_y=720; s.render.resolution_percentage=100
 if hasattr(s, "eevee"):
-    if hasattr(s.eevee, "taa_render_samples"): s.eevee.taa_render_samples=16
-    if hasattr(s.eevee, "use_gtao"): s.eevee.use_gtao=False
-    if hasattr(s.eevee, "gtao_distance"): s.eevee.gtao_distance=2.0
-    if hasattr(s.eevee, "gtao_factor"): s.eevee.gtao_factor=1.0
+    if hasattr(s.eevee, "taa_render_samples"): s.eevee.taa_render_samples=64
+    if hasattr(s.eevee, "use_gtao"): s.eevee.use_gtao=True
+    if hasattr(s.eevee, "gtao_distance"): s.eevee.gtao_distance=3.0
+    if hasattr(s.eevee, "gtao_factor"): s.eevee.gtao_factor=1.35
 s.render.fps=30; s.frame_start=1; s.frame_end=1050
 s.render.image_settings.file_format="PNG"; s.render.image_settings.color_mode="RGBA"
 s.render.filepath=os.environ.get("ANIMATION_FRAMES","//frames/frame_")
@@ -117,17 +117,21 @@ def fighter(n,x,shirt,trousers,face,hairmat,alex=False):
     mouth_open=cube(n+" mouth open",(0,2.29,-.318),(.13,.11,.025),eye,.002,root)
     mouth_smile=cube(n+" mouth smile",(0,2.285,-.32),(.20,.025,.025),hairmat,.002,root)
     for obj in (mouth_open,mouth_smile): obj.hide_render=True; obj.hide_viewport=True
-    arms=[]; legs=[]
+    arms=[]; elbows=[]; legs=[]; knees=[]
     for side,sx in (("L",-.49),("R",.49)):
-        p=emp(n+" "+side+" arm pivot",(sx,1.88,0),root)
-        cube(n+" "+side+" arm",(0,-.38,0),(.27,.80,.30),shirt,parent=p)
-        cube(n+" "+side+" hand",(0,-.76,0),(.27,.18,.30),face,parent=p)
-        arms.append(p)
+        shoulder=emp(n+" "+side+" shoulder",(sx,1.88,0),root)
+        cube(n+" "+side+" upper arm",(0,-.20,0),(.28,.42,.30),shirt,parent=shoulder)
+        elbow=emp(n+" "+side+" elbow",(0,-.41,0),shoulder)
+        cube(n+" "+side+" forearm",(0,-.20,0),(.27,.42,.29),shirt,parent=elbow)
+        cube(n+" "+side+" hand",(0,-.43,0),(.27,.18,.30),face,parent=elbow)
+        arms.append(shoulder); elbows.append(elbow)
     for side,sx in (("L",-.22),("R",.22)):
-        p=emp(n+" "+side+" leg pivot",(sx,1.08,0),root)
-        cube(n+" "+side+" leg",(0,-.40,0),(.32,.82,.36),trousers,parent=p)
-        cube(n+" "+side+" boot",(0,-.82,-.035),(.34,.20,.42),stone,parent=p)
-        legs.append(p)
+        hip=emp(n+" "+side+" hip",(sx,1.08,0),root)
+        cube(n+" "+side+" upper leg",(0,-.20,0),(.32,.42,.36),trousers,parent=hip)
+        knee=emp(n+" "+side+" knee",(0,-.41,0),hip)
+        cube(n+" "+side+" lower leg",(0,-.20,0),(.31,.42,.35),trousers,parent=knee)
+        cube(n+" "+side+" boot",(0,-.43,-.035),(.34,.20,.42),stone,parent=knee)
+        legs.append(hip); knees.append(knee)
     # Editable skeletal performance rig; limb pivots remain animator-friendly controls.
     arm_data=bpy.data.armatures.new(n+" performance rig")
     rig=bpy.data.objects.new(n+" PERFORMANCE RIG",arm_data); s.collection.objects.link(rig)
@@ -148,7 +152,7 @@ def fighter(n,x,shirt,trousers,face,hairmat,alex=False):
     make_bone("leg.R",(.2,1.1,0),(.2,.15,0),"root")
     bpy.ops.object.mode_set(mode="OBJECT"); rig.select_set(False)
     rig["purpose"]="Editable Minecraft-style skeleton with separate limb pivot animation controls"
-    return {"root":root,"arms":arms,"legs":legs,"rig":rig,"face":[brow_l,brow_r,mouth_closed,mouth_open,mouth_smile]}
+    return {"root":root,"arms":arms,"elbows":elbows,"legs":legs,"knees":knees,"rig":rig,"face":[brow_l,brow_r,mouth_closed,mouth_open,mouth_smile]}
 
 steve=fighter("STEVE",-4.1,blue,pants,skin,hair)
 alex=fighter("ALEX",4.1,green,apants,askin,orange,True)
@@ -200,18 +204,34 @@ for f,sx,ax in [(1,-4.1,4.1),(60,-3.2,3.2),(120,-2.4,2.4),(180,-2.25,2.25),
 for f in (1,60,120,180,300,360,420):
     key(steve["root"],f,rot=(0,math.radians(-90),0))
     key(alex["root"],f,rot=(0,math.radians(90),0))
-# Calm idle movement and a synchronized dramatic pose; no strikes or weapon motions.
+# Grounded walk-in with alternating hip/knee cycles, then a planted idle stance.
+# Foot pivots stay at floor height; elbows and knees articulate independently.
 for ch,phase in ((steve,0),(alex,math.pi)):
-    for f in range(1,421,30):
-        t=f/12.0
-        sway=math.sin(t*1.5+phase)*.08
-        lift=math.sin(t*2.0+phase)*.025
-        key(ch["root"],f,loc=(ch["root"].location.x,lift,0))
+    for f in range(1,151,6):
+        t=(f-1)/12.0*2.0+phase
+        stride=math.sin(t)*.34
+        knee_bend=max(0.0,math.cos(t))*.42
+        shoulder_swing=math.sin(t)*.24
+        key(ch["arms"][0],f,rot=(0,0,-shoulder_swing))
+        key(ch["arms"][1],f,rot=(0,0,shoulder_swing))
+        key(ch["elbows"][0],f,rot=(0,0,-.12))
+        key(ch["elbows"][1],f,rot=(0,0,-.12))
+        key(ch["legs"][0],f,rot=(0,0,stride))
+        key(ch["legs"][1],f,rot=(0,0,-stride))
+        key(ch["knees"][0],f,rot=(0,0,knee_bend))
+        key(ch["knees"][1],f,rot=(0,0,max(0.0,-math.cos(t))*.42))
+    for f in range(150,421,18):
+        t=f/12.0*1.4+phase
+        sway=math.sin(t)*.035
         key(ch["arms"][0],f,rot=(0,0,sway))
         key(ch["arms"][1],f,rot=(0,0,-sway))
-        key(ch["legs"][0],f,rot=(0,0,sway*.35))
-        key(ch["legs"][1],f,rot=(0,0,-sway*.35))
-    for o in [ch["root"],*ch["arms"],*ch["legs"]]: smooth(o)
+        key(ch["elbows"][0],f,rot=(0,0,-.08))
+        key(ch["elbows"][1],f,rot=(0,0,-.08))
+        key(ch["legs"][0],f,rot=(0,0,0))
+        key(ch["legs"][1],f,rot=(0,0,0))
+        key(ch["knees"][0],f,rot=(0,0,0))
+        key(ch["knees"][1],f,rot=(0,0,0))
+    for o in [ch["root"],*ch["arms"],*ch["elbows"],*ch["legs"],*ch["knees"]]: smooth(o)
 
 
 # Facial acting beats: dialogue mouth poses, surprise and smiles.
@@ -260,15 +280,23 @@ duel_keys=[
 for fr,sx,ax,ss,aa in duel_keys:
     key(steve["root"],fr,loc=(sx,0,0),rot=(0,math.radians(-90)+ss,0))
     key(alex["root"],fr,loc=(ax,0,0),rot=(0,math.radians(90)+aa,0))
-# Broad readable action poses; no detailed real-world fighting technique.
+# Readable acting: shoulders lead, elbows follow, knees flex and feet stay planted.
 for ch,sign in ((steve,1),(alex,-1)):
-    for fr,angle in [(1,0),(90,-.12),(120,.22),(150,-.48),(180,.30),(210,-.22),
-                     (240,.42),(270,-.35),(300,.25),(330,-.18),(360,.12),(420,0)]:
-        key(ch["arms"][1],fr,rot=(0,0,angle*sign))
-        key(ch["arms"][0],fr,rot=(0,0,-angle*.45*sign))
+    action_poses=[
+        (1,0.0,0.0),(90,.08,.04),(120,-.16,.16),(150,.38,.34),
+        (180,-.26,.20),(210,.18,.10),(240,-.34,.32),(270,.28,.18),
+        (300,-.20,.12),(330,.24,.22),(360,-.10,.08),(420,0.0,0.0)]
+    for fr,arm_angle,elbow_angle in action_poses:
+        key(ch["arms"][1],fr,rot=(0,0,arm_angle*sign))
+        key(ch["arms"][0],fr,rot=(0,0,-arm_angle*.55*sign))
+        key(ch["elbows"][1],fr,rot=(0,0,-elbow_angle))
+        key(ch["elbows"][0],fr,rot=(0,0,-elbow_angle*.65))
     for fr,angle in [(1,0),(105,.08),(150,-.10),(195,.12),(240,-.08),(285,.10),(330,-.06),(420,0)]:
         key(ch["root"],fr,rot=(0,(-math.pi/2 if sign==1 else math.pi/2)+math.radians(angle)*sign,0))
-    for o in [ch["arms"][0],ch["arms"][1]]: smooth(o)
+    for fr,bend in [(1,0),(120,.10),(150,.24),(180,.08),(210,.18),(240,.26),(270,.06),(300,.18),(330,.12),(360,0),(420,0)]:
+        key(ch["knees"][1],fr,rot=(0,0,bend))
+        key(ch["knees"][0],fr,rot=(0,0,bend*.7))
+    for o in [*ch["arms"],*ch["elbows"],*ch["knees"]]: smooth(o)
     smooth(ch["root"])
 # Small stylized clash flashes and dust puffs make the action readable in wide shots.
 for fr in (150,240,330):
@@ -279,22 +307,10 @@ for fr in (150,240,330):
         key(flash,f,scale=sc)
     smooth(flash)
 
-# Floating ambient motes and a central light pulse: cinematic atmosphere, not an impact.
-for i in range(32):
-    x=random.uniform(-4.5,4.5); y=random.uniform(.25,3.5); z=random.uniform(-3.5,3.5)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=4, radius=.055, location=(x,y,z))
-    o=bpy.context.object; o.name="Ambient mote %02d"%i
-    o.data.materials.append(blueglow if i%2==0 else greenglow)
-    start=random.randint(1,60); end=min(420,start+random.randint(120,220))
-    key(o,start,loc=(x,y,z),scale=(.05,.05,.05))
-    key(o,start+20,loc=(x+.25,y+.35,z+.2),scale=(1,1,1))
-    key(o,end,loc=(x+.65,y+.7,z+.45),scale=(.02,.02,.02))
-    smooth(o)
-
-# A slow illuminated ring in the floor adds a strong visual beat at the midpoint.
+# No random pop-in particles: only the three authored clash flashes and a timed floor ring remain.
 bpy.ops.mesh.primitive_torus_add(major_radius=1.0, minor_radius=.035, major_segments=48, minor_segments=8, location=(0,.02,0))
 ring=bpy.context.object; ring.name="Arena light ring"; ring.data.materials.append(blueglow)
-for f,sc in [(1,(.01,.01,.01)),(150,(.01,.01,.01)),(210,(2.2,2.2,2.2)),(270,(3.2,3.2,3.2)),(330,(.01,.01,.01)),(420,(.01,.01,.01))]:
+for f,sc in [(1,(.01,.01,.01)),(195,(.01,.01,.01)),(210,(2.2,2.2,2.2)),(270,(3.2,3.2,3.2)),(285,(.01,.01,.01)),(420,(.01,.01,.01))]:
     key(ring,f,scale=sc)
 smooth(ring)
 
