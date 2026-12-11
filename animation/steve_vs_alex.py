@@ -218,8 +218,8 @@ for f,sx,ax in [(1,-4.1,4.1),(60,-3.2,3.2),(120,-2.4,2.4),(180,-2.25,2.25),
                 (300,-2.25,2.25),(360,-2.6,2.6),(420,-3.0,3.0)]:
     key(steve["root"],f,loc=(sx,0,0)); key(alex["root"],f,loc=(ax,0,0))
 for f in (1,60,120,180,300,360,420):
-    key(steve["root"],f,rot=(0,math.radians(-90),0))
-    key(alex["root"],f,rot=(0,math.radians(90),0))
+    key(steve["root"],f,rot=(0,math.radians(-35),0))
+    key(alex["root"],f,rot=(0,math.radians(35),0))
 # Grounded walk-in with alternating hip/knee cycles, then a planted idle stance.
 # Foot pivots stay at floor height; elbows and knees articulate independently.
 for ch,phase in ((steve,0),(alex,math.pi)):
@@ -228,14 +228,14 @@ for ch,phase in ((steve,0),(alex,math.pi)):
         stride=math.sin(t)*.34
         knee_bend=max(0.0,math.cos(t))*.42
         shoulder_swing=math.sin(t)*.24
-        key(ch["arms"][0],f,rot=(0,0,-shoulder_swing))
-        key(ch["arms"][1],f,rot=(0,0,shoulder_swing))
+        key(ch["arms"][0],f,rot=(-shoulder_swing,0,0))
+        key(ch["arms"][1],f,rot=(shoulder_swing,0,0))
         key(ch["elbows"][0],f,rot=(0,0,-.12))
         key(ch["elbows"][1],f,rot=(0,0,-.12))
-        key(ch["legs"][0],f,rot=(0,0,stride))
-        key(ch["legs"][1],f,rot=(0,0,-stride))
-        key(ch["knees"][0],f,rot=(0,0,knee_bend))
-        key(ch["knees"][1],f,rot=(0,0,max(0.0,-math.cos(t))*.42))
+        key(ch["legs"][0],f,rot=(stride,0,0))
+        key(ch["legs"][1],f,rot=(-stride,0,0))
+        key(ch["knees"][0],f,rot=(knee_bend,0,0))
+        key(ch["knees"][1],f,rot=(max(0.0,-math.cos(t))*.42,0,0))
     for f in range(150,421,18):
         t=f/12.0*1.4+phase
         sway=math.sin(t)*.035
@@ -278,20 +278,22 @@ for ch,offset in ((steve,0),(alex,8)):
 # Epic, non-graphic Minecraft-style fantasy duel: readable character action and camera beats.
 sword_steel=mat("Pixel sword steel",(.62,.70,.78),.25,.35)
 sword_gold=mat("Pixel sword guard",(.95,.58,.08),.45,.3)
-def add_sword(name,arm):
-    blade=cube(name+" blade",(0,-1.25,-.20),(.16,.92,.10),sword_steel,.008,arm)
-    tip=cube(name+" tip",(0,-1.74,-.20),(.12,.18,.10),sword_steel,.004,arm)
-    guard=cube(name+" guard",(0,-.78,-.20),(.42,.10,.13),sword_gold,.006,arm)
-    grip=cube(name+" grip",(0,-.60,-.20),(.13,.28,.13),hair,.004,arm)
+def add_sword(name,elbow):
+    # The sword is parented to the hand/elbow pivot and points out from the character's front.
+    blade=cube(name+" blade",(0,-.43,-.66),(.16,.10,.86),sword_steel,.008,elbow)
+    tip=cube(name+" tip",(0,-.43,-1.13),(.12,.10,.18),sword_steel,.004,elbow)
+    guard=cube(name+" guard",(0,-.43,-.20),(.42,.10,.12),sword_gold,.006,elbow)
+    grip=cube(name+" grip",(0,-.43,-.04),(.13,.30,.13),hair,.004,elbow)
     return [blade,tip,guard,grip]
-steve_sword=add_sword("Steve pixel sword",steve["arms"][1])
-alex_sword=add_sword("Alex pixel sword",alex["arms"][1])
+# Steve's right hand and Alex's left hand face one another.
+steve_sword=add_sword("Steve pixel sword",steve["elbows"][1])
+alex_sword=add_sword("Alex pixel sword",alex["elbows"][0])
 # A clear sequence of establishing, approach, clash, separation and final hero framing.
 duel_keys=[
     (1,-4.1,4.1,0,0),(60,-3.0,3.0,0,0),(105,-1.9,1.9,0,0),
-    (150,-2.15,2.15,.18,-.18),(195,-1.65,1.65,-.22,.22),
-    (240,-2.25,2.25,.12,-.12),(285,-1.8,1.8,-.16,.16),
-    (330,-2.05,2.05,.10,-.10),(375,-2.65,2.65,0,0),(420,-3.0,3.0,0,0)
+    (150,-1.35,1.35,.18,-.18),(195,-1.25,1.25,-.22,.22),
+    (240,-1.35,1.35,.12,-.12),(285,-1.25,1.25,-.16,.16),
+    (330,-1.35,1.35,.10,-.10),(375,-2.65,2.65,0,0),(420,-3.0,3.0,0,0)
 ]
 for fr,sx,ax,ss,aa in duel_keys:
     key(steve["root"],fr,loc=(sx,0,0),rot=(0,math.radians(-90)+ss,0))
@@ -302,16 +304,19 @@ for ch,sign in ((steve,1),(alex,-1)):
         (1,0.0,0.0),(90,.08,.04),(120,-.16,.16),(150,.38,.34),
         (180,-.26,.20),(210,.18,.10),(240,-.34,.32),(270,.28,.18),
         (300,-.20,.12),(330,.24,.22),(360,-.10,.08),(420,0.0,0.0)]
+    sword_arm_idx = 1 if sign == 1 else 0
+    support_arm_idx = 1 - sword_arm_idx
     for fr,arm_angle,elbow_angle in action_poses:
-        key(ch["arms"][1],fr,rot=(0,0,arm_angle*sign))
-        key(ch["arms"][0],fr,rot=(0,0,-arm_angle*.55*sign))
-        key(ch["elbows"][1],fr,rot=(0,0,-elbow_angle))
-        key(ch["elbows"][0],fr,rot=(0,0,-elbow_angle*.65))
+        # Lift the sword arm into frame; the wrist-mounted blade now travels with the hand.
+        key(ch["arms"][sword_arm_idx],fr,rot=(1.05+max(0,arm_angle)*.25,0,arm_angle*sign))
+        key(ch["arms"][support_arm_idx],fr,rot=(.42,0,-arm_angle*.35*sign))
+        key(ch["elbows"][sword_arm_idx],fr,rot=(-.18-elbow_angle*.55,0,0))
+        key(ch["elbows"][support_arm_idx],fr,rot=(-.10-elbow_angle*.25,0,0))
     for fr,angle in [(1,0),(105,.08),(150,-.10),(195,.12),(240,-.08),(285,.10),(330,-.06),(420,0)]:
-        key(ch["root"],fr,rot=(0,(-math.pi/2 if sign==1 else math.pi/2)+math.radians(angle)*sign,0))
+        key(ch["root"],fr,rot=(0,(-math.radians(35) if sign==1 else math.radians(35))+math.radians(angle)*sign,0))
     for fr,bend in [(1,0),(120,.10),(150,.24),(180,.08),(210,.18),(240,.26),(270,.06),(300,.18),(330,.12),(360,0),(420,0)]:
-        key(ch["knees"][1],fr,rot=(0,0,bend))
-        key(ch["knees"][0],fr,rot=(0,0,bend*.7))
+        key(ch["knees"][1],fr,rot=(bend,0,0))
+        key(ch["knees"][0],fr,rot=(bend*.7,0,0))
     for o in [*ch["arms"],*ch["elbows"],*ch["knees"]]: smooth(o)
     smooth(ch["root"])
 # Small stylized clash flashes and dust puffs make the action readable in wide shots.
